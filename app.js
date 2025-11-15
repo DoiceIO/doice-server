@@ -52,67 +52,19 @@ async function main() {
 
   await Worker.createWorkers();
 
-  if (!global.SETTINGS.server.is_initial_install) {
-    if (process.env.DEV === "true") {
-      server = http.createServer(app);
+  server = http.createServer(app);
 
-      server.listen(SETTINGS.server.port, () => {
-        consola.success(
-          `Doice server listening on ${global.SERVER_IP}:${SETTINGS.server.port}`
-        );
-      });
+  server.listen(SETTINGS.server.port, () => {
+    consola.success(
+      `Doice server listening on ${global.SERVER_IP}:${SETTINGS.server.port}`
+    );
+  });
 
-      io = require("socket.io")(server);
-    } else {
-      server = require("greenlock-express")
-        .init({
-          packageRoot: __dirname,
-          configDir: "./greenlock.d",
-          cluster: false,
-          maintainerEmail: global.SETTINGS.server.admin_email
-        })
-        .serve(app);
+  io = require("socket.io")(server);
 
-      io = require("socket.io")(server);
-    }
+  createSocketApp();
 
-    createSocketApp();
-
-    createExpressApp();
-  } else {
-    server = http.createServer(app);
-
-    app.post("/api/admin/init-setup", (req, res) => {
-      console.log(req.body);
-      fs.writeFileSync(
-        "settings.json",
-        JSON.stringify({
-          server: {
-            port: 443,
-            domain_name: req.body.domainName,
-            admin_email: req.body.adminEmail,
-            is_initial_install: false
-          }
-        })
-      );
-
-      fs.writeFileSync(
-        "greenlock.d/config.json",
-        JSON.stringify({
-          sites: [
-            { subject: req.body.domainName, altnames: [req.body.domainName] }
-          ]
-        })
-      );
-
-      server.close();
-      main();
-    });
-
-    server.listen(80, () => {
-      consola.success(`Doice server listening on ${global.SERVER_IP}:80`);
-    });
-  }
+  createExpressApp();
 }
 
 function createExpressApp() {
